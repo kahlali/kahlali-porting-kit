@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright (C) 2026 Hsin-Hsien Lee. Original artwork: a plain terminal prompt on a rounded square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#1F3A5F" android:pathData="M8,4h32a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-32a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#4FB3BF" android:pathData="M13,16l9,8l-9,8l-2.5,-2.8l6,-5.2l-6,-5.2z" />
+    <path android:fillColor="#E6EDF3" android:pathData="M24,30h13v3.5h-13z" />
+</vector>

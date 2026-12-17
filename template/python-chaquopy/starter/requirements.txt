@@ -1,0 +1,2 @@
+# One requirement per line, as for pip. Example:
+# numpy==1.26.2

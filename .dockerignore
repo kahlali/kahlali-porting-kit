@@ -1,0 +1,9 @@
+.git
+**/dist
+**/.kahlali-build
+**/__pycache__
+**/.DS_Store
+examples
+docs
+port_check
+tests

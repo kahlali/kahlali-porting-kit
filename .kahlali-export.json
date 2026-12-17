@@ -1,0 +1,15 @@
+{
+  "schema": "kahlali-export/1",
+  "repo": "kahlali-porting-kit",
+  "source": {
+    "repo": "porting-kit",
+    "commit": "7db7855b5d1fcef8cb923fedf9fa4606904fcf8c"
+  },
+  "cel_platform": "92b5b9935ea8d423b1a0c73558775ea2e48150c7",
+  "exported_at": "2026-12-17T23:21:23Z",
+  "exporter": {
+    "tool": "tools/community-export.sh",
+    "version": "2",
+    "blob": "a27e4797288a0eff5e12aae984b1d3f8f42b23f7"
+  }
+}

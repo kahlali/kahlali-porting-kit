@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 114 564 520" role="img" aria-label="Kahlali">
+<!-- The pangolin from kahlali-icon.svg: the same shapes and colours, without the dark rounded-square background,
+     drawn in the icon's inner coordinates (no transform) and cropped to the figure plus its 22-unit outline. -->
+<path d="M70,590 C40,420 110,190 300,135 C380,115 445,160 470,215 C430,215 395,235 370,270 C350,300 335,330 320,350 L320,560 C320,580 305,590 285,590 Z" fill="#D9823F"/>
+<clipPath id="lc1"><path d="M70,590 C40,420 110,190 300,135 C380,115 445,160 470,215 C430,215 395,235 370,270 C350,300 335,330 320,350 L320,560 C320,580 305,590 285,590 Z"/></clipPath>
+<g clip-path="url(#lc1)">
+<path d="M331,386 Q261,338 234,419 M234,419 Q149,409 163,494 M163,494 Q84,524 135,592 M340,310 Q269,257 230,336 M230,336 Q144,314 138,402 M138,402 Q51,415 78,498 M78,498 Q3,543 60,610 M311,227 Q241,177 205,254 M205,254 Q124,226 111,311 M111,311 Q25,308 38,392 M38,392 Q-45,414 -9,492 M-9,492 Q-82,536 -25,600" fill="none" stroke="#8E4A1C" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M70,590 C40,420 110,190 300,135 C380,115 445,160 470,215 C430,215 395,235 370,270 C350,300 335,330 320,350 L320,560 C320,580 305,590 285,590 Z" fill="none" stroke="#2A160B" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M370,262 C410,215 470,225 510,280 C535,315 560,345 590,368 C600,378 592,395 575,394 C530,395 495,398 460,398 C420,398 380,380 360,345 C348,320 352,285 370,262 Z" fill="#F3E1C4" stroke="#2A160B" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M335,250 C325,205 350,185 380,195 C405,205 405,240 390,262 Z" fill="#F3E1C4" stroke="#2A160B" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M340,418 L460,418 A40,40 0 0 1 500,458 L500,578 A40,40 0 0 1 460,618 L340,618 A40,40 0 0 1 300,578 L300,458 A40,40 0 0 1 340,418 Z" fill="#F2C14E" stroke="#2A160B" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M344,454 L380,454 A8,8 0 0 1 388,462 L388,498 A8,8 0 0 1 380,506 L344,506 A8,8 0 0 1 336,498 L336,462 A8,8 0 0 1 344,454 Z M420,454 L456,454 A8,8 0 0 1 464,462 L464,498 A8,8 0 0 1 456,506 L420,506 A8,8 0 0 1 412,498 L412,462 A8,8 0 0 1 420,454 Z M344,530 L380,530 A8,8 0 0 1 388,538 L388,574 A8,8 0 0 1 380,582 L344,582 A8,8 0 0 1 336,574 L336,538 A8,8 0 0 1 344,530 Z M420,530 L456,530 A8,8 0 0 1 464,538 L464,574 A8,8 0 0 1 456,582 L420,582 A8,8 0 0 1 412,574 L412,538 A8,8 0 0 1 420,530 Z" fill="#4A2C12"/>
+<path d="M292,490 L294,490 A30,30 0 0 1 324,520 L324,524 A30,30 0 0 1 294,554 L292,554 A30,30 0 0 1 262,524 L262,520 A30,30 0 0 1 292,490 Z" fill="#D9823F" stroke="#2A160B" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M506,490 L508,490 A30,30 0 0 1 538,520 L538,524 A30,30 0 0 1 508,554 L506,554 A30,30 0 0 1 476,524 L476,520 A30,30 0 0 1 506,490 Z" fill="#D9823F" stroke="#2A160B" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M306,508 L320,508 M306,522 L322,522 M306,536 L320,536 M494,508 L480,508 M494,522 L478,522 M494,536 L480,536" fill="none" stroke="#2A160B" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M425,312 A15,15 0 1 0 455,312 A15,15 0 1 0 425,312 Z" fill="#1E120C"/>
+<path d="M561,380 A17,17 0 1 0 595,380 A17,17 0 1 0 561,380 Z" fill="#6B2A14"/>
+</svg>

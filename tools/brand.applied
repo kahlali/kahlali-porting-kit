@@ -1,0 +1,4 @@
+# written by tools/apply-brand.py - last applied brand.toml values
+java_package = "com.coreedgelab.cel.port"
+runtime_module = "cel_port"
+app_config = "cel-app.toml"

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Cleartext HTTP is blocked by default (targetSdk >= 28). Allowed: this device (your own web UI, the Kahlali
+     console at 127.0.0.1:8080) plus the hosts listed in cel-app.toml [android].cleartext_hosts. This covers the
+     WebView and Java HTTP; connections that Python opens on its own sockets are not limited by it. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+@CLEARTEXT_DOMAINS@
+    </domain-config>
+</network-security-config>

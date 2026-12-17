@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Hsin-Hsien Lee
+"""Run kahlali-port-check from a checkout (no install needed; stdlib only, Python 3.8+)."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "port_check"))
+from cel_port_check.__main__ import main  # noqa: E402
+
+sys.exit(main())

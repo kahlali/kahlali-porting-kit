@@ -1,0 +1,16 @@
+# brand.toml - the ONLY place the kit's product-facing names are set.
+# SPDX-License-Identifier: Apache-2.0
+#
+# To rename (e.g. when the product name changes):
+#   1. edit the values below
+#   2. python3 tools/apply-brand.py          # rewrites docs/examples/tests/runtime, moves the runtime module dir
+#   3. ./tests/run-all.sh                     # includes apply-brand.py --check
+#   4. ./kahlali-build ...                      # the builder image carries a copy of this file; it is rebuilt by itself
+#
+# Read at run time by: kahlali-build, builder/cel_build.py (template rendering, starter), kahlali-port-check
+# (advice text). Template Java sources use @JAVA_PACKAGE@ / @RUNTIME_MODULE@ tokens, so they need no rewrite.
+# Plain `key = "value"` lines only (parsed without tomllib so Python 3.8 works).
+
+java_package   = "com.coreedgelab.cel.port"   # package of the template's Java shell (namespace in the APK)
+runtime_module = "cel_port"                   # Python helper module shipped inside every APK
+app_config     = "cel-app.toml"               # per-project config file name

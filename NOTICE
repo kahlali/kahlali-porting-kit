@@ -1,0 +1,11 @@
+Kahlali Porting Kit
+Copyright (C) 2026 Hsin-Hsien Lee
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It contains no third-party code or binaries. The packaging environment downloads third-party tools
+(Android SDK, Gradle, Chaquopy, CPython, OpenJDK and others) on the user's machine from their official
+sources; each is under its own license. See THIRD_PARTY.md.
+
+port_check/cel_port_check/data/chaquopy-native-packages.json is a list of package names and version
+numbers derived from the public index at https://chaquo.com/pypi-13.1/ (facts only, no package contents).

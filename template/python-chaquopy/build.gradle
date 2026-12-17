@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2026 Hsin-Hsien Lee
+plugins {
+    id 'com.android.application' version '@AGP_VERSION@' apply false
+    id 'com.chaquo.python' version '@CHAQUOPY_VERSION@' apply false
+}

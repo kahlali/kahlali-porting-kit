@@ -1,0 +1,26 @@
+# cel-app.toml - how kahlali-build turns this Python project into an APK.
+# SPDX-License-Identifier: Apache-2.0
+
+[app]
+id = "com.example.myapp"          # Android application id (reverse domain you own). Never change it after release.
+name = "My App"
+version_name = "0.1"
+version_code = 1                  # integer; must go up on every update
+
+[python]
+version = "3.10"                  # = Chaquopy build interpreter in the builder image
+source = "src"                    # directory packaged as the app's Python path
+entry = "myapp:main"              # module:function run by the foreground service (your ExecStart)
+requirements = "requirements.txt" # pip requirements (pure Python from PyPI; C extensions from Chaquopy's repo)
+
+[android]
+abis = ["arm64-v8a", "x86_64"]    # arm64-v8a = arm64 devices and hosts; x86_64 = Android emulator
+ui_port = 8000                    # >0: the screen shows http://127.0.0.1:<ui_port>/ ; 0 = headless
+on_exit = "crash"                 # entry returned/raised: "crash" = let Kahlali restart the app; "stop" = stay stopped
+alive_timeout_s = 60              # restart if cel_port.alive(), once called, is not called for this long; 0 = off
+ui_watchdog_s = 0                 # restart if the page on ui_port, once up, does not answer for this long; 0 = off
+on_thread_error = "log"           # uncaught exception in a Python thread: "log", or "crash" = let Kahlali restart the app
+cleartext_hosts = []              # plain-HTTP hosts the WebView may open, besides 127.0.0.1/localhost
+permissions = []                  # extra Android permissions, e.g. ["android.permission.CAMERA"]
+min_sdk = 33
+target_sdk = 36

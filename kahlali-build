@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Hsin-Hsien Lee
+#
+# One command: Python project -> APK, inside the kahlali-port-builder container.
+#
+#   ./kahlali-build [options] PROJECT_DIR       (PROJECT_DIR has the config file named in brand.toml)
+#   ./kahlali-build --init NAME                 create a starter project ./NAME
+#   ./kahlali-build doctor [PROJECT_DIR] [--json] [--pull-probe] [--offline]
+#                                   check this machine first (read-only; exit 0 ready, 1 reminders, 2 not ready;
+#                                   asks before pulling its ~2 MB test image; README, doctor)
+#
+# Options:
+#   --accept-android-sdk-licenses   first run (required once): Google's sdkmanager shows the SDK licenses and
+#                                   YOU answer them interactively. This tool never accepts licenses for you.
+#   --licenses-from DIR             advanced/CI: copy acceptance files you created yourself the same way
+#   --release --keystore F --key-alias A --store-pass-file F [--key-pass-file F]
+#                                   release build signed with your key (paths relative to PROJECT_DIR)
+#   --rebuild-image                 rebuild the builder image now (kahlali-build does it by itself when the kit's files changed)
+#   --keep-image                    do not rebuild an out-of-date builder image this time (e.g. offline): use it as it is,
+#                                   with this kit's template and scripts mounted over the older ones inside
+#   --skip-doctor                   do not run doctor automatically (it runs before the very first image build)
+#   --verbose
+#
+# Proxy: HTTP_PROXY / HTTPS_PROXY / NO_PROXY from your shell (upper or lower case) are passed to docker build
+# (build args) and docker run (env); inside, the builder turns them into Gradle systemProp.*, sdkmanager --proxy
+# and pip/Chaquopy variables. Credentials in the URL are used but never printed. CEL_BUILD_PROXY=off: do not pass.
+# doctor keeps its probe image for later runs; remove it with
+#   docker image rm kahlali-port-doctor-probe:1.37.0 kahlali-port-doctor-probe:1.37.0-amd64   (-amd64: ARM hosts only)
+#
+# Needs: Docker. The image is x86_64 (Google ships Linux SDK build tools for x86_64 only); on Apple silicon
+# Docker runs it under emulation (slower). Caches live in the Docker volume kahlali-port-cache.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HERE/tools/builder-inputs.sh"
+IMAGE="${CEL_BUILDER_IMAGE:-kahlali-port-builder:0.1}"
+CACHE_VOL="${CEL_BUILDER_CACHE:-kahlali-port-cache}"
+PLATFORM="linux/amd64"
+# Per-project config file name comes from brand.toml (the single place product names are set).
+APP_CONFIG="$(sed -n 's/^[[:space:]]*app_config[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$HERE/brand.toml")"
+APP_CONFIG="${APP_CONFIG:-cel-app.toml}"
+
+usage() { sed -n '4,32p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+# `kahlali-build doctor ...` (a project directory literally named doctor: pass it as ./doctor)
+if [ "${1:-}" = doctor ]; then
+  shift
+  CEL_BUILDER_IMAGE="$IMAGE" CEL_BUILDER_CACHE="$CACHE_VOL" exec bash "$HERE/tools/doctor.sh" "$@"
+fi
+
+again=""; for a in "$@"; do case "$a" in --rebuild-image|--keep-image) ;; *) again="$again $(printf '%q' "$a")" ;; esac; done
+rebuild=0; keep=0; skip_doctor=0; init=""; licenses_from=""; proj=""; pass=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage 0 ;;
+    --rebuild-image) rebuild=1 ;;
+    --keep-image) keep=1 ;;
+    --skip-doctor) skip_doctor=1 ;;
+    --init) init="${2:?--init NAME}"; shift ;;
+    --licenses-from) licenses_from="$(cd "${2:?--licenses-from DIR}" && pwd)"; shift ;;
+    --accept-android-sdk-licenses|--release|--verbose) pass+=("$1") ;;
+    --key-alias) pass+=("$1" "${2:?$1 value}"); shift ;;
+    --keystore|--store-pass-file|--key-pass-file) pass+=("$1" "/src/${2:?$1 value}"); shift ;;   # relative to PROJECT_DIR
+    -*) echo "unknown option $1" >&2; usage 2 ;;
+    *) proj="$1" ;;
+  esac
+  shift
+done
+
+[ "$rebuild$keep" != 11 ] || { echo "--rebuild-image and --keep-image exclude each other" >&2; exit 2; }
+
+# ---- proxy pass-through: normalise to both cases, pass by name only (values stay out of argv / ps / logs)
+proxy_build=() proxy_run=()
+if [ "${CEL_BUILD_PROXY:-on}" != off ]; then
+  for n in HTTP_PROXY HTTPS_PROXY NO_PROXY; do
+    l="$(printf '%s' "$n" | tr 'A-Z' 'a-z')"
+    eval "val=\${$n:-\${$l:-}}"
+    [ -n "$val" ] || continue
+    export "$n=$val" "$l=$val"
+    proxy_build+=(--build-arg "$n" --build-arg "$l")
+    proxy_run+=(-e "$n" -e "$l")
+  done
+  if [ ${#proxy_run[@]} -gt 0 ]; then
+    shown="$(for n in HTTPS_PROXY HTTP_PROXY NO_PROXY; do eval "v=\${$n:-}"; if [ -n "$v" ]; then printf '%s=%s ' "$n" "$(printf '%s' "$v" | sed 's#//[^/@]*@#//***@#')"; fi; done)"
+    echo "[kahlali-build] proxy: ${shown% } (passed to the builder; CEL_BUILD_PROXY=off to disable)"
+  fi
+fi
+
+have_image=0
+docker image inspect "$IMAGE" >/dev/null 2>&1 && have_image=1
+if [ "$keep$have_image" = 10 ]; then
+  echo "[kahlali-build] --keep-image: there is no image $IMAGE yet; run without --keep-image to build it" >&2; exit 2
+fi
+# First run (no builder image yet): check the machine once, so problems show up together and before a long build.
+if [ "$have_image" = 0 ] && [ "$skip_doctor" = 0 ]; then
+  drc=0
+  CEL_BUILDER_IMAGE="$IMAGE" CEL_BUILDER_CACHE="$CACHE_VOL" bash "$HERE/tools/doctor.sh" ${proj:+"$proj"} || drc=$?
+  case "$drc" in
+    0) ;;
+    1) echo "[kahlali-build] doctor found reminders (!) above; continuing" ;;
+    *) echo "[kahlali-build] doctor: not ready (see ✗ above). Fix those, or skip the check with --skip-doctor" >&2; exit 2 ;;
+  esac
+fi
+
+# The image holds copies of template/ and the builder scripts. After a kit update (git pull) an existing image would
+# still use the old ones, so compare its label with this kit's files and rebuild when they differ.
+inputs="$(builder_inputs_id "$HERE")" || inputs=""
+stale=0
+if [ "$have_image" = 1 ] && [ "$rebuild" = 0 ]; then
+  why=""
+  case "$(builder_image_state "$IMAGE" "$inputs")" in
+    other) why="was built from different kit files (updated or edited since)" ;;
+    unlabelled) why="does not say which kit files it was built from (older kit)" ;;
+  esac
+  if [ -n "$why" ]; then
+    stale=1
+    if [ "$keep" = 1 ]; then
+      echo "[kahlali-build] image $IMAGE $why; --keep-image: not rebuilt, using this kit's template and scripts with the tools in it"
+    else
+      echo "[kahlali-build] image $IMAGE $why: rebuilding it"
+      rebuild=1
+    fi
+  fi
+fi
+
+if [ "$rebuild" = 1 ] || [ "$have_image" = 0 ]; then
+  # versions.env is the single source of pinned versions; pass them as build args.
+  args=()
+  while IFS='=' read -r k v; do
+    case "$k" in BASE_IMAGE|GRADLE_VERSION|GRADLE_SHA256|BUILD_PYTHON_VERSION) args+=(--build-arg "$k=$v") ;; esac
+  done < <(grep -E '^[A-Z_]+=' "$HERE/builder/versions.env")
+  echo "[kahlali-build] building image $IMAGE (once)"
+  [ -z "$inputs" ] || args+=(--label "$BUILDER_LABEL=$inputs")
+  brc=0
+  docker build --platform "$PLATFORM" ${args[@]+"${args[@]}"} ${proxy_build[@]+"${proxy_build[@]}"} -f "$HERE/builder/Dockerfile" -t "$IMAGE" "$HERE" || brc=$?
+  if [ "$brc" != 0 ]; then
+    {
+      echo "[kahlali-build] building image $IMAGE failed (docker's message is above). If it is the network: the build downloads from"
+      echo "  Docker Hub (base image), the Ubuntu archive and services.gradle.org."
+      echo "  - see what is blocked:          ./kahlali-build doctor"
+      echo "  - network back, try again:      ./kahlali-build$again"
+      if [ "$have_image" = 1 ]; then
+        echo "  - no network now: your existing image is untouched; use it with this kit's template and scripts:"
+        echo "                                  ./kahlali-build --keep-image$again"
+      fi
+      echo "  - this machine never has network: run kahlali-build from the same kit version on one that has, then"
+      echo "      there:  docker save -o kahlali-builder.tar $IMAGE"
+      echo "      here:   docker load -i kahlali-builder.tar"
+    } >&2
+    exit "$brc"
+  fi
+fi
+
+tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-it)
+# Bind mounts with --mount: if Docker cannot see a folder (Docker Desktop file sharing, Colima mounts, snap Docker),
+# this fails loudly instead of silently mounting an empty directory like -v does.
+bind() {   # bind HOSTDIR CONTAINERDIR [readonly] -> BIND=(...)   (a path with a comma cannot go into --mount: -v)
+  case "$1" in *,*|*\"*) BIND=(-v "$1:$2${3:+:ro}") ;; *) BIND=(--mount "type=bind,src=$1,dst=$2${3:+,readonly}") ;; esac
+}
+SHARE_HINT="[kahlali-build] Docker could not use a folder from this machine. Docker runs in a VM here or cannot see that path:
+  Colima: the folders under mounts: in its colima.yaml (none listed = your home directory); Docker Desktop: Settings >
+  Resources > File sharing; snap Docker: your home directory.
+  Move the project (and a --licenses-from folder) to a shared folder, or share its folder. What to change here: ./kahlali-build doctor <project>"
+run_builder() {
+  local rc=0
+  docker run --rm ${tty[@]+"${tty[@]}"} --platform "$PLATFORM" ${proxy_run[@]+"${proxy_run[@]}"} "$@" || rc=$?
+  [ "$rc" = 125 ] && echo "$SHARE_HINT" >&2     # 125 = docker itself failed (mount/daemon), not the build
+  exit "$rc"
+}
+lic=(); if [ -n "$licenses_from" ]; then bind "$licenses_from" /licenses ro; lic=("${BIND[@]}"); fi
+
+# --keep-image with an out-of-date image: mount what the Dockerfile would COPY over the old copies
+kit=()
+if [ "$stale$keep" = 11 ]; then
+  while IFS="$(printf '\t')" read -r src dest; do
+    if [ -d "$HERE/$src" ]; then dst="$dest"; else dst="${dest%/}/${src##*/}"; fi
+    bind "$HERE/$src" "$dst" ro; kit+=("${BIND[@]}")
+  done < <(builder_copies "$HERE")
+fi
+
+if [ -n "$init" ]; then
+  bind "$PWD" /src
+  run_builder "${BIND[@]}" ${kit[@]+"${kit[@]}"} "$IMAGE" init "$init"
+fi
+[ -n "$proj" ] || usage 2
+proj="$(cd "$proj" && pwd)"
+[ -f "$proj/$APP_CONFIG" ] || { echo "$proj/$APP_CONFIG not found" >&2; exit 2; }
+
+bind "$proj" /src
+run_builder "${BIND[@]}" -v "$CACHE_VOL:/cache" ${lic[@]+"${lic[@]}"} ${kit[@]+"${kit[@]}"} "$IMAGE" build ${pass[@]+"${pass[@]}"}
